@@ -217,6 +217,58 @@ This laboratory exercise was a profound lesson in memory architecture, raw data 
 *   **File System Architecture:** Deep understanding of the FAT32 layout (MBR, VBR, Reserved Sectors, FAT Tables, Data Region) and the mathematical formulas required to translate Logical Clusters into Physical Byte Offsets.
 *   **Data Recovery Fundamentals:** Practical application of identifying `0xE5` deletion markers and reconstructing fragmented 32-bit memory pointers to extract "lost" evidence directly from unallocated space.
 
+
+## 🛠️ How to Reproduce
+
+To experience the manual forensic recovery process firsthand, follow these steps.
+
+### Prerequisites
+*   A standard terminal/command line environment.
+*   **Python 3.x** installed.
+*   No external libraries are required (only built-in modules like `struct` and `os` are used).
+
+### Execution Steps
+
+**1. Clone the repository:**
+```bash
+git clone https://github.com/Giovanni-Del-Bianco/Advanced-FAT32-Forensics.git
+cd Advanced-FAT32-Forensics
+```
+
+**2. Prepare the Evidence:**
+Ensure the raw disk image file `FAT32.vhd` is located in the root directory of the project. *(Note: If the file was compressed for GitHub storage, unzip it first).*
+
+**3. Phase 1: Parse the MBR**
+Run the first script to read Sector 0 and locate the start of the FAT32 partition.
+```bash
+python scripts/01_mbr_parser.py
+```
+*Expected Output: Identification of Partition 1 (Type 0x0c) starting at LBA 128.*
+
+**4. Phase 2: Extract Volume Metadata**
+Run the second script to jump to the VBR and parse the file system architecture.
+```bash
+python scripts/02_vbr_parser.py
+```
+*Expected Output: Extraction of cluster sizes, reserved sectors, and the `0x55AA` validation signature.*
+
+**5. Phase 3 & 4: Root Directory Dump & Recovery**
+Run the final script. By default, it calculates the offset and dumps the Root Directory (Cluster 2) to reveal the `0xE5` deleted entries.
+```bash
+python scripts/03_file_recovery.py
+```
+*Expected Output: Hex/ASCII dump showing directory names and the `...ECRET TXT` deleted file indicator.*
+
+**6. Phase 5: Extract the Secret**
+*   Open `scripts/03_file_recovery.py` in a text editor.
+*   Scroll to the bottom and change `target_cluster_number = 2` to `target_cluster_number = 431` (the cluster we calculated from the `0xE5` entry).
+*   Run the script again:
+```bash
+python scripts/03_file_recovery.py
+```
+*Expected Output: The raw bytes of Cluster 431 will be dumped, revealing the `{challenge_solved}` flag in plain text.*
+
+
 ### Conclusion
 By employing a rigorous, mathematical methodology, we bypassed the Operating System's abstraction layers to interact directly with the storage medium, successfully extracting confidential information that was supposed to be destroyed.
 
